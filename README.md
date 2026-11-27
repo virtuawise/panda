@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="docs/images/logo.png" alt="Panda Home" width="320">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo.png">
+    <img src="docs/images/logo-light.png" alt="Panda Home" width="320">
+  </picture>
 </p>
 
 <p align="center">
