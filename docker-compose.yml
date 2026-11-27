@@ -1,0 +1,34 @@
+# Bambu Panda Home: the web app plus the slicer.
+#   cp .env.example .env     # fill in your printer details (or set MOCK_PRINTER=1 to try it without a printer)
+#   docker compose up -d --build
+# Then open http://localhost:8000
+name: bambu-panda-home
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATA_DIR: /data
+      SLICER_URL: http://slicer:8000
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    volumes:
+      - data:/data
+    depends_on:
+      - slicer
+
+  slicer:
+    build: ./slicer
+    restart: unless-stopped
+    # Bambu Studio is only released for x86-64 Linux. On Apple Silicon / ARM machines Docker runs it through emulation
+    # (works, but slicing is slower).
+    platform: linux/amd64
+    deploy:
+      resources:
+        limits:
+          memory: 3g
+
+volumes:
+  data:

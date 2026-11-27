@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bambu Panda Home</title>
+<link rel="icon" type="image/svg+xml" href="/static/logo.svg">
+<script type="importmap">
+{"imports": {"three": "/static/vendor/three/build/three.module.min.js",
+             "three/addons/": "/static/vendor/three/jsm/"}}
+</script>
+<style>
+  :root {
+    --bg: #1b1d1f; --panel: #26292c; --panel2: #2e3236; --line: #3a3f44; --fg: #e8eaec; --muted: #9aa1a8;
+    --accent: #00ae42; --accent-hi: #1fc95d; --accent-fg: #06150b; --warn: #e5a13a; --err: #e5534b; --bar: #394046;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); display: flex; flex-direction: column;
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  button, select, input { font: inherit; color: var(--fg); }
+  button, select, input[type=number] { background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+  button { cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--muted); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
+  button.primary:hover:not(:disabled) { background: var(--accent-hi); border-color: var(--accent-hi); }
+  button.danger { color: var(--err); }
+  select { width: 100%; }
+  [hidden] { display: none !important; }
+  .muted { color: var(--muted); } .error { color: var(--err); } .note { color: var(--warn); font-size: 13px; }
+
+  /* top bar */
+  .top { display: flex; align-items: center; gap: 24px; padding: 0 16px; height: 48px; background: var(--panel);
+         border-bottom: 1px solid var(--line); flex: none; }
+  .brand { font-weight: 700; letter-spacing: .02em; display: flex; align-items: center; gap: 8px; }
+  .brand img { display: block; }
+  .tabs { display: flex; height: 100%; }
+  .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 0 16px; color: var(--muted); }
+  .tabs button.on { color: var(--fg); border-bottom-color: var(--accent); }
+  .top-right { margin-left: auto; display: flex; align-items: center; gap: 12px; color: var(--muted); }
+  .pill { font-size: 12px; padding: 2px 9px; border-radius: 99px; background: var(--bar); color: var(--muted); }
+  .pill.ok { background: var(--accent); color: var(--accent-fg); } .pill.err { background: var(--err); color: #fff; }
+
+  /* layout */
+  .tab { flex: 1; min-height: 0; display: none; }
+  .tab.on { display: flex; }
+  #tab-prepare { gap: 0; }
+  aside { width: 340px; flex: none; overflow-y: auto; background: var(--panel); border-right: 1px solid var(--line); padding: 12px; }
+  .scroll { flex: 1; overflow-y: auto; padding: 16px; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+  aside .card { background: var(--panel2); padding: 12px; margin-bottom: 12px; }
+  h2 { font-size: 12px; margin: 0 0 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+  .field { margin-bottom: 10px; }
+  .field > label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 3px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  input[type=number] { width: 100%; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .range-row { display: flex; align-items: center; gap: 10px; } .range-row output { min-width: 42px; text-align: right; }
+  label.check { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+  .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(255,255,255,.25); vertical-align: -1px; margin-right: 4px; flex: none; }
+
+  /* filament chips */
+  .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+  .chip { text-align: left; display: flex; flex-direction: column; gap: 0; padding: 6px 8px; }
+  .chip b { display: flex; align-items: center; font-size: 13px; }
+  .chip span, .chip small { color: var(--muted); font-size: 12px; }
+  .chip.sel { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+  /* viewport */
+  #viewport { position: relative; flex: 1; min-width: 0; background: var(--bg); }
+  #viewport canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: 0; }
+  .overlay { position: absolute; pointer-events: none; }
+  .overlay > * { pointer-events: auto; }
+  #vp-info { top: 12px; left: 14px; color: var(--muted); font-size: 13px; }
+  #vp-info b { color: var(--fg); }
+  #vp-tools { top: 10px; right: 12px; display: flex; gap: 6px; }
+  #vp-drop { inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--muted); pointer-events: none; }
+  #viewport.over { outline: 2px dashed var(--accent); outline-offset: -8px; }
+  #vp-bar { left: 0; right: 0; bottom: 0; padding: 12px 16px; display: flex; align-items: center; gap: 14px;
+            background: linear-gradient(transparent, rgba(27,29,31,.92) 40%); flex-wrap: wrap; }
+  #vp-bar .grow { flex: 1; min-width: 160px; }
+  #vp-bar .big { padding: 9px 22px; font-size: 15px; }
+  .result b { font-size: 16px; } .result span { margin-right: 14px; }
+  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--bar); border-top-color: var(--accent);
+          border-radius: 50%; animation: sp 1s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+
+  /* lists */
+  .item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+  .item:hover { background: var(--panel); } .item.sel { background: var(--panel); box-shadow: inset 2px 0 0 var(--accent); }
+  .item .name { flex: 1; word-break: break-all; font-size: 13px; }
+  .item button { padding: 2px 8px; font-size: 12px; }
+  .drop { border: 1.5px dashed var(--line); border-radius: 8px; padding: 12px; text-align: center; color: var(--muted); cursor: pointer; display: block; margin-bottom: 8px; font-size: 13px; }
+  .drop:hover { border-color: var(--accent); color: var(--fg); }
+
+  /* device */
+  .row { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+  .stat b { display: block; font-size: 20px; } .stat span { color: var(--muted); font-size: 12px; }
+  .bar { height: 8px; background: var(--bar); border-radius: 99px; overflow: hidden; margin: 12px 0; }
+  .bar > div { height: 100%; background: var(--accent); width: 0; transition: width .5s; }
+  .bar > div.low { background: var(--warn); }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .controls select { width: auto; }
+  #cam { width: 100%; border-radius: 8px; background: #000; display: block; }
+  .spool { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .spool:first-child { border-top: 0; }
+  .spool .name { min-width: 150px; } .spool .name b { display: block; }
+  .spool .gauge { flex: 1 1 160px; min-width: 120px; } .spool .gauge .bar { margin: 4px 0; height: 6px; }
+  .spool.active .name b::after { content: " ● in use"; color: var(--accent); font-size: 12px; font-weight: 400; }
+  .spool.empty .name { color: var(--muted); } .spool .actions { display: flex; gap: 6px; } .spool button { padding: 3px 9px; font-size: 12px; }
+  .file { border-top: 1px solid var(--line); padding: 12px 0; } .file:first-child { border-top: 0; }
+  .file-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; } .file-head b { word-break: break-all; }
+  .plates { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+  .plate { border: 1px solid var(--line); border-radius: 8px; padding: 8px; width: 150px; text-align: left; background: var(--panel2); }
+  .plate img { width: 100%; aspect-ratio: 1; object-fit: contain; background: var(--bar); border-radius: 6px; }
+  .plate small { display: block; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; } td { padding: 5px 6px 5px 0; border-top: 1px solid var(--line); }
+  dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--fg); max-width: 440px; width: calc(100% - 32px); }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+
+  @media (max-width: 800px) {
+    #tab-prepare.on { flex-direction: column-reverse; overflow-y: auto; }
+    aside { width: auto; border-right: 0; border-top: 1px solid var(--line); overflow: visible; }
+    #viewport { min-height: 60vh; flex: none; }
+    .tabs button { padding: 0 10px; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="/static/logo.svg" alt="" width="28" height="28">Bambu Panda Home</div>
+  <nav class="tabs">
+    <button data-tab="prepare" class="on">Prepare</button>
+    <button data-tab="device">Device</button>
+    <button data-tab="files">Files</button>
+  </nav>
+  <div class="top-right"><span id="mini"></span><span id="conn" class="pill">…</span></div>
+</header>
+
+<!-- Prepare -->
+<div class="tab on" id="tab-prepare">
+  <aside>
+    <div class="card">
+      <h2>Printer</h2>
+      <div class="field"><b>Bambu Lab P2S</b> <span class="muted" id="printer-state"></span></div>
+      <div id="sd-warn" class="note field" hidden>No SD card in the printer: printing needs an SD card.</div>
+      <div class="two" style="grid-template-columns: 84px 1fr">
+        <div class="field"><label for="nozzle">Nozzle</label>
+          <select id="nozzle"><option>0.4</option><option>0.2</option><option>0.6</option><option>0.8</option></select></div>
+        <div class="field"><label for="bed">Plate</label>
+          <select id="bed"><option>Textured PEI Plate</option><option>Cool Plate</option>
+            <option>Engineering Plate</option><option>High Temp Plate</option></select></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Filament</h2>
+      <div class="chips" id="fil-chips"></div>
+      <div class="field"><label for="fil-profile">Filament profile</label>
+        <select id="fil-profile"><option value="">Automatic (match the spool)</option></select></div>
+      <div id="fil-warn" class="note"></div>
+    </div>
+
+    <div class="card">
+      <h2>Process</h2>
+      <div class="field"><label for="process">Quality</label><select id="process"></select></div>
+      <div class="field"><label for="infill">Infill</label>
+        <div class="range-row"><input type="range" id="infill" min="0" max="100" step="5" value="15"><output id="infill-out">15%</output></div></div>
+      <div class="two">
+        <div class="field"><label for="supports">Supports</label>
+          <select id="supports"><option value="none">None</option><option value="normal">Normal</option><option value="tree">Tree</option></select></div>
+        <div class="field"><label for="walls">Walls</label>
+          <select id="walls"><option value="">Default</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+      </div>
+      <div class="two">
+        <div class="field"><label for="copies">Copies</label><input type="number" id="copies" min="1" max="100" value="1"></div>
+        <div class="field"><label for="scale">Scale (%)</label><input type="number" id="scale" min="10" max="1000" value="100"></div>
+      </div>
+      <label class="check"><input type="checkbox" id="brim"> Brim (extra adhesion)</label>
+    </div>
+
+    <div class="card">
+      <h2>Models</h2>
+      <label class="drop" id="drop"><input type="file" id="file" accept=".stl,.3mf,.obj" hidden>
+        Drop an <b>STL / 3MF / OBJ</b> here or click<br><small>An already sliced <i>.gcode.3mf</i> works too; it goes to Files.</small></label>
+      <div id="upload-msg"></div>
+      <div id="models"></div>
+    </div>
+  </aside>
+
+  <div id="viewport">
+    <div class="overlay" id="vp-info"></div>
+    <div class="overlay" id="vp-tools"><button id="vp-reset" title="Restore the view">Reset view</button></div>
+    <div class="overlay" id="vp-drop"><div>Pick a model to get started<br><small>256 × 256 × 256 mm</small></div></div>
+    <div class="overlay" id="vp-bar">
+      <button class="primary big" id="slice" disabled>Slice plate</button>
+      <div class="grow" id="slice-msg"></div>
+      <button class="primary big" id="print-now" hidden>Print plate</button>
+    </div>
+  </div>
+</div>
+
+<!-- Device -->
+<div class="tab" id="tab-device"><div class="scroll"><div class="wrap">
+  <section class="card" id="status">
+    <h2>Status</h2>
+    <div id="status-msg" class="muted"></div>
+    <div class="row">
+      <div class="stat"><b id="s-state">–</b><span>status</span></div>
+      <div class="stat"><b id="s-pct">–</b><span id="s-job">no job</span></div>
+      <div class="stat"><b id="s-rem">–</b><span>remaining</span></div>
+      <div class="stat"><b id="s-layer">–</b><span>layer</span></div>
+      <div class="stat"><b id="s-nozzle">–</b><span>nozzle</span></div>
+      <div class="stat"><b id="s-bed">–</b><span>bed</span></div>
+    </div>
+    <div class="bar"><div id="s-bar"></div></div>
+    <div class="controls">
+      <button data-act="pause">Pause</button>
+      <button data-act="resume">Resume</button>
+      <button data-act="stop" class="danger">Stop</button>
+      <button id="light">Light</button>
+      <select id="speed" aria-label="Speed">
+        <option value="silent">Silent</option><option value="standard">Standard</option>
+        <option value="sport">Sport</option><option value="ludicrous">Ludicrous</option>
+      </select>
+    </div>
+  </section>
+
+  <section class="card" id="camera-card" hidden>
+    <h2>Camera</h2>
+    <div class="controls" style="margin:0 0 10px">
+      <button id="cam-toggle">Show camera</button>
+      <button id="cam-shot" hidden>Save photo</button>
+    </div>
+    <img id="cam" alt="Camera image of the printer" hidden>
+    <div id="cam-msg" class="error"></div>
+  </section>
+
+  <section class="card">
+    <h2>Filament <small id="ams-env" class="muted"></small></h2>
+    <div id="ams"></div>
+    <p class="muted"><small>The printer does not know the weight of spools without a Bambu tag. The value is an estimate:
+      set it once, after that the site deducts the use of every print.</small></p>
+  </section>
+
+  <section class="card">
+    <h2>History</h2>
+    <table id="jobs"></table>
+  </section>
+</div></div></div>
+
+<!-- Files -->
+<div class="tab" id="tab-files"><div class="scroll"><div class="wrap">
+  <section class="card">
+    <h2>Sliced files</h2>
+    <label class="drop" id="drop-sliced"><input type="file" id="file-sliced" accept=".3mf" hidden>
+      Upload a sliced <b>.gcode.3mf</b> (Bambu Studio → <i>Export plate sliced file</i>)</label>
+    <div id="sliced-msg"></div>
+    <div id="files"></div>
+  </section>
+</div></div></div>
+
+<dialog id="dlg">
+  <form method="dialog" id="print-form">
+    <h2 id="dlg-title">Print</h2>
+    <div id="dlg-info" class="muted"></div>
+    <label class="check"><input type="checkbox" name="bed_leveling" checked> Bed leveling</label>
+    <label class="check"><input type="checkbox" name="flow_cali"> Flow calibration</label>
+    <label class="check"><input type="checkbox" name="vibration_cali"> Vibration calibration</label>
+    <label class="check"><input type="checkbox" name="timelapse"> Timelapse</label>
+    <label class="check"><input type="checkbox" name="use_ams" id="use-ams"> Use the AMS</label>
+    <div id="ams-map"></div>
+    <div id="dlg-err" class="error"></div>
+    <div class="controls">
+      <button value="cancel">Cancel</button>
+      <button id="go" class="primary" value="go">Start print</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {STLLoader} from "three/addons/loaders/STLLoader.js";
+import {ThreeMFLoader} from "three/addons/loaders/3MFLoader.js";
+import {OBJLoader} from "three/addons/loaders/OBJLoader.js";
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const STATES = {IDLE:"Idle", PREPARE:"Preparing", RUNNING:"Printing", PAUSE:"Paused",
+                FINISH:"Finished", FAILED:"Stopped / failed", UNKNOWN:"Unknown"};
+const BED = 256;
+const LOW_G = 100;
+let status = {}, selected = null, selSlot = null, model = null, result = null, profiles = {process: [], filaments: []};
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, opts);
+  const body = r.headers.get("content-type")?.includes("json") ? await r.json() : null;
+  if (!r.ok) throw new Error(body?.detail || r.statusText);
+  return body;
+}
+const postJson = (path, body) => api(path, {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(body)});
+const fmtMin = (m) => m == null ? "–" : (m >= 60 ? `${Math.floor(m/60)}h ${m%60}m` : `${m}m`);
+const fmtTemp = (t) => t?.[0] == null ? "–" : `${Math.round(t[0])}°` + (t[1] ? ` / ${Math.round(t[1])}°` : "");
+const slotName = (s) => s === -1 ? "External spool" : `AMS ${s + 1}`;
+const short = (n) => n.replace(/ @BBL P2S.*$/, "");
+const traySel = () => (status.ams || []).find(t => t.slot === selSlot);
+
+/* ---------- tabs ---------- */
+function showTab(name) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.id === "tab-" + name));
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+  location.hash = name;
+  if (name === "prepare") viewer.resize();
+  if (name !== "device") camOff();
+}
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+
+/* ---------- 3D viewer ---------- */
+const viewer = (() => {
+  const box = $("#viewport");
+  const renderer = new THREE.WebGLRenderer({antialias: true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  box.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1b1d1f);
+  const camera = new THREE.PerspectiveCamera(38, 1, 1, 6000);
+  camera.up.set(0, 0, 1);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  const home = () => { camera.position.set(420, -560, 430); controls.target.set(0, 0, 20); controls.update(); render(); };
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x3a3f48, 1.5));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.8); sun.position.set(220, -320, 520); scene.add(sun);
+
+  const bed = new THREE.Mesh(new THREE.BoxGeometry(BED, BED, 3), new THREE.MeshStandardMaterial({color: 0x30353a, roughness: .95}));
+  bed.position.z = -1.6; scene.add(bed);
+  const grid = new THREE.GridHelper(BED, 16, 0x4a5157, 0x3b4147);
+  grid.rotation.x = Math.PI / 2; grid.position.z = .05; scene.add(grid);
+  const frame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(BED, BED, BED)),
+                                       new THREE.LineBasicMaterial({color: 0x00ae42, transparent: true, opacity: .4}));
+  frame.position.z = BED / 2; scene.add(frame);
+
+  const material = new THREE.MeshStandardMaterial({color: 0x00ae42, roughness: .55, metalness: .05});
+  let obj = null, base = new THREE.Vector3();
+  function render() { renderer.render(scene, camera); }
+  function resize() {
+    const w = box.clientWidth, h = box.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); render();
+  }
+  controls.addEventListener("change", render);
+  new ResizeObserver(resize).observe(box);
+  home();
+
+  function clear() { if (obj) { scene.remove(obj); obj.traverse(o => o.geometry?.dispose()); obj = null; } render(); }
+  function set(object) {
+    clear();
+    object.traverse(o => { if (o.isMesh) o.material = material; });
+    const wrap = new THREE.Group(); wrap.add(object);
+    const b = new THREE.Box3().setFromObject(wrap), c = b.getCenter(new THREE.Vector3());
+    object.position.set(-c.x, -c.y, -b.min.z);
+    base = b.getSize(new THREE.Vector3());
+    obj = wrap; scene.add(wrap); render();
+    return base.clone();
+  }
+  return {
+    resize, render, home, clear, set,
+    color: (hex) => { material.color.set(hex); render(); },
+    scale: (pct) => { if (obj) { obj.scale.setScalar(pct / 100); render(); } },
+    size: (pct) => base.clone().multiplyScalar(pct / 100),
+    async load(name) {
+      const buf = await (await fetch(`/api/models/${encodeURIComponent(name)}/raw`)).arrayBuffer();
+      const ext = name.split(".").pop().toLowerCase();
+      let o;
+      if (ext === "stl") {
+        const g = new STLLoader().parse(buf); g.computeVertexNormals(); o = new THREE.Mesh(g, material);
+      } else if (ext === "3mf") o = new ThreeMFLoader().parse(buf);
+      else o = new OBJLoader().parse(new TextDecoder().decode(buf));
+      return set(o);
+    },
+  };
+})();
+$("#vp-reset").onclick = () => viewer.home();
+
+/* ---------- status ---------- */
+async function refreshStatus() {
+  try { status = await api("/api/status"); } catch (e) { status = {error: e.message}; }
+  const c = $("#conn");
+  c.textContent = status.mock ? "demo" : status.connected ? "connected" : "not connected";
+  c.className = "pill " + (status.connected ? "ok" : "err");
+  const st = STATES[status.state] || status.state || "–";
+  const busy = ["RUNNING", "PREPARE", "PAUSE"].includes(status.state);
+  $("#mini").textContent = busy ? `${st} ${status.percent ?? 0}% · ${fmtMin(status.remaining_min)}` : st;
+  $("#printer-state").textContent = status.connected ? "· " + st.toLowerCase() : "";
+  $("#sd-warn").hidden = status.sdcard !== false;
+  $("#status-msg").innerHTML = status.error ? `<p class="error">${esc(status.error)}</p>` :
+    status.print_error ? `<p class="error">Printer error: ${esc(status.print_error)}</p>` : "";
+  $("#s-state").textContent = st;
+  $("#s-pct").textContent = status.percent != null ? status.percent + "%" : "–";
+  $("#s-job").textContent = status.job || "no job";
+  $("#s-rem").textContent = fmtMin(status.remaining_min);
+  $("#s-layer").textContent = status.layers ? `${status.layer}/${status.layers}` : "–";
+  $("#s-nozzle").textContent = fmtTemp(status.nozzle);
+  $("#s-bed").textContent = fmtTemp(status.bed);
+  $("#s-bar").style.width = (status.percent || 0) + "%";
+  $("#light").textContent = status.light === "on" ? "Light off" : "Light on";
+  if (status.speed && document.activeElement !== $("#speed")) $("#speed").value = status.speed;
+  document.querySelectorAll("#status .controls button, #speed").forEach(b => b.disabled = !status.connected);
+  $("#camera-card").hidden = !status.camera;
+  const slots = (status.ams || []).filter(t => t.type).map(t => t.slot);
+  if (selSlot === null || !slots.includes(selSlot)) selSlot = slots[0] ?? null;
+  renderAms(); renderChips(); updateSliceButton();
+}
+
+async function control(action, value) {
+  try { await postJson("/api/control", {action, value}); } catch (e) { alert(e.message); }
+  // The printer reports the change after ~1-2 s
+  [800, 2000, 3500].forEach(ms => setTimeout(refreshStatus, ms));
+}
+document.querySelectorAll("[data-act]").forEach(b => b.onclick = () => {
+  if (b.dataset.act === "stop" && !confirm("Really stop the print?")) return;
+  control(b.dataset.act);
+});
+$("#light").onclick = () => control(status.light === "on" ? "light_off" : "light_on");
+$("#speed").onchange = (e) => control("speed", e.target.value);
+
+/* ---------- filament (device tab + chooser) ---------- */
+function renderAms() {
+  const trays = status.ams || [];
+  const hum = trays.find(t => t.humidity != null);
+  $("#ams-env").textContent = hum ? `· ${Math.round(hum.humidity)}% humidity${hum.temp != null ? ", " + Math.round(hum.temp) + "°" : ""}` : "";
+  if (!trays.length) { $("#ams").innerHTML = '<p class="muted">No AMS found.</p>'; return; }
+  $("#ams").innerHTML = trays.map(t => {
+    if (!t.type) return `<div class="spool empty"><div class="name"><b>${slotName(t.slot)}</b>empty</div></div>`;
+    const sp = t.spool;
+    const pct = sp ? Math.min(100, Math.round(100 * sp.remaining_g / sp.initial_g)) : 0;
+    const gauge = sp
+      ? `<div class="gauge"><b>${Math.round(sp.remaining_g)} g</b> <span class="muted">of ${Math.round(sp.initial_g)} g</span>
+         <div class="bar"><div class="${sp.remaining_g < LOW_G ? "low" : ""}" style="width:${pct}%"></div></div>
+         ${sp.remaining_g < LOW_G ? '<span class="note">Almost empty</span>' : ""}</div>`
+      : t.remain_pct != null
+        ? `<div class="gauge"><b>${t.remain_pct}%</b> <span class="muted">according to the AMS</span>
+           <div class="bar"><div style="width:${t.remain_pct}%"></div></div></div>`
+        : '<div class="gauge muted">Weight unknown</div>';
+    return `<div class="spool ${t.active ? "active" : ""}">
+      <div class="name"><b><span class="swatch" style="background:#${esc(t.color)}"></span>${slotName(t.slot)}</b>
+        ${esc(t.type)}${t.brand ? " · " + esc(t.brand) : ""}</div>${gauge}
+      <div class="actions"><button data-spool="${t.slot}" data-op="new">New spool</button>
+        <button data-spool="${t.slot}" data-op="set">Adjust</button></div></div>`;
+  }).join("");
+}
+async function saveSpool(slot, remaining, initial) {
+  try { await api(`/api/spools/${slot}`, {method: "PUT", headers: {"content-type": "application/json"},
+                                         body: JSON.stringify({remaining_g: remaining, initial_g: initial})}); }
+  catch (e) { alert(e.message); }
+  refreshStatus();
+}
+$("#ams").onclick = (e) => {
+  const b = e.target.closest("[data-spool]");
+  if (!b) return;
+  const slot = +b.dataset.spool, cur = (status.ams || []).find(t => t.slot === slot)?.spool;
+  if (b.dataset.op === "new") {
+    const g = prompt(`Weight of the new spool in ${slotName(slot)} (grams)`, cur?.initial_g || 1000);
+    if (g && +g > 0) saveSpool(slot, +g, +g);
+  } else {
+    const g = prompt(`Remaining weight in ${slotName(slot)} (grams)`, cur ? Math.round(cur.remaining_g) : "");
+    if (g !== null && g !== "" && +g >= 0) saveSpool(slot, +g, cur ? Math.max(cur.initial_g, +g) : Math.max(1000, +g));
+  }
+};
+
+function renderChips() {
+  const trays = (status.ams || []).filter(t => t.type);
+  $("#fil-chips").innerHTML = trays.length ? trays.map(t => {
+    const g = t.spool ? `${Math.round(t.spool.remaining_g)} g` : "";
+    return `<button type="button" class="chip ${t.slot === selSlot ? "sel" : ""}" data-slot="${t.slot}">
+      <b><span class="swatch" style="background:#${esc(t.color)}"></span>${slotName(t.slot)}</b>
+      <span>${esc(t.type)}</span><small>${g}</small></button>`;
+  }).join("") : '<p class="muted" style="grid-column:1/-1">No filament found in the AMS.</p>';
+  const t = traySel();
+  if (t) viewer.color("#" + t.color);
+  checkFilamentWeight();
+}
+$("#fil-chips").onclick = (e) => {
+  const b = e.target.closest("[data-slot]");
+  if (!b) return;
+  selSlot = +b.dataset.slot; clearResult(); renderChips();
+};
+
+function checkFilamentWeight() {
+  const sp = traySel()?.spool;
+  const need = result?.plates?.[0]?.weight_g;
+  $("#fil-warn").textContent = sp && need && sp.remaining_g < need
+    ? `Note: ${slotName(selSlot)} has an estimated ${Math.round(sp.remaining_g)} g, this print needs ${Math.round(need)} g.` : "";
+}
+
+/* ---------- slicer settings ---------- */
+async function loadProfiles() {
+  if (!status.slicer && status.slicer !== undefined) return;
+  try { profiles = await api(`/api/slicer/profiles?nozzle=${$("#nozzle").value}`); } catch (e) {
+    $("#slice-msg").innerHTML = `<span class="error">${esc(e.message)}</span>`; return;
+  }
+  const keep = $("#process").value || "0.20mm Standard @BBL P2S";
+  $("#process").innerHTML = profiles.process.map(p =>
+    `<option value="${esc(p.name)}">${esc(short(p.name))}</option>`).join("");
+  if (profiles.process.some(p => p.name === keep)) $("#process").value = keep;
+  const byType = {};
+  for (const f of profiles.filaments) (byType[f.type || "Other"] ||= []).push(f);
+  $("#fil-profile").innerHTML = '<option value="">Automatic (match the spool)</option>' +
+    Object.entries(byType).map(([t, list]) => `<optgroup label="${esc(t)}">` +
+      list.map(f => `<option value="${esc(f.name)}">${esc(short(f.name))}</option>`).join("") + "</optgroup>").join("");
+}
+$("#nozzle").onchange = () => { clearResult(); loadProfiles(); };
+["#bed", "#process", "#fil-profile", "#supports", "#walls", "#copies", "#brim"].forEach(s => $(s).onchange = clearResult);
+$("#infill").oninput = () => { $("#infill-out").textContent = $("#infill").value + "%"; clearResult(); };
+$("#scale").oninput = () => { viewer.scale(+$("#scale").value || 100); showInfo(); clearResult(); };
+
+function showInfo() {
+  if (!model) { $("#vp-info").innerHTML = ""; $("#vp-drop").hidden = false; return; }
+  $("#vp-drop").hidden = true;
+  const s = viewer.size(+$("#scale").value || 100);
+  const fits = s.x <= BED && s.y <= BED && s.z <= BED;
+  $("#vp-info").innerHTML = `<b>${esc(model)}</b><br>${s.x.toFixed(1)} × ${s.y.toFixed(1)} × ${s.z.toFixed(1)} mm` +
+    (fits ? "" : ' <span class="note">· does not fit on the plate</span>');
+}
+function updateSliceButton() {
+  const ok = !!model && status.slicer && selSlot !== null && !slicing;
+  $("#slice").disabled = !ok;
+  if (!status.slicer && status.slicer !== undefined) $("#slice-msg").innerHTML = '<span class="muted">Slicer not available.</span>';
+}
+
+/* ---------- models ---------- */
+async function refreshModels() {
+  const list = await api("/api/models");
+  $("#models").innerHTML = list.length ? "" : '<p class="muted" style="margin:0">No models yet.</p>';
+  for (const m of list) {
+    const d = document.createElement("div");
+    d.className = "item" + (m.name === model ? " sel" : "");
+    d.innerHTML = `<span class="name">${esc(m.name)}</span><small class="muted">${(m.size/1048576).toFixed(1)} MB</small>
+      <button class="danger" title="Delete">✕</button>`;
+    d.onclick = () => selectModel(m.name);
+    d.querySelector("button").onclick = async (e) => {
+      e.stopPropagation();
+      if (!confirm(`Delete ${m.name}?`)) return;
+      await api(`/api/models/${encodeURIComponent(m.name)}`, {method: "DELETE"});
+      if (model === m.name) { model = null; viewer.clear(); showInfo(); updateSliceButton(); }
+      refreshModels();
+    };
+    $("#models").append(d);
+  }
+}
+async function selectModel(name) {
+  model = name; clearResult(); refreshModels();
+  $("#slice-msg").innerHTML = '<span class="spin"></span>Loading model…';
+  try { await viewer.load(name); viewer.scale(+$("#scale").value || 100); $("#slice-msg").textContent = ""; }
+  catch (e) { model = null; viewer.clear(); $("#slice-msg").innerHTML = `<span class="error">Loading the model failed: ${esc(e.message)}</span>`; }
+  showInfo(); updateSliceButton();
+}
+async function uploadAny(file) {
+  if (/\.gcode\.3mf$/i.test(file.name)) return uploadSliced(file);
+  const msg = $("#upload-msg");
+  msg.innerHTML = `<p class="muted">Uploading: ${esc(file.name)}…</p>`;
+  const fd = new FormData(); fd.append("file", file);
+  try { const r = await api("/api/models", {method: "POST", body: fd}); msg.innerHTML = ""; await selectModel(r.name); }
+  catch (e) { msg.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
+}
+function dropZone(el, handler) {
+  el.ondragover = (e) => { e.preventDefault(); el.classList.add("over"); };
+  el.ondragleave = () => el.classList.remove("over");
+  el.ondrop = (e) => { e.preventDefault(); el.classList.remove("over"); e.dataTransfer.files[0] && handler(e.dataTransfer.files[0]); };
+}
+$("#file").onchange = (e) => { e.target.files[0] && uploadAny(e.target.files[0]); e.target.value = ""; };
+dropZone($("#drop"), uploadAny); dropZone($("#viewport"), uploadAny);
+
+/* ---------- slicing ---------- */
+let slicing = false;
+function clearResult() {
+  result = null; $("#print-now").hidden = true;
+  if (!slicing) $("#slice-msg").textContent = "";
+  checkFilamentWeight();
+}
+$("#slice").onclick = async () => {
+  slicing = true; clearResult(); updateSliceButton();
+  const t0 = Date.now();
+  const tick = setInterval(() => $("#slice-msg").innerHTML = `<span class="spin"></span>Slicing… ${Math.round((Date.now() - t0) / 1000)} s`, 500);
+  try {
+    const {job} = await postJson("/api/slice", {
+      model, slot: selSlot, filament_profile: $("#fil-profile").value || null, nozzle: $("#nozzle").value,
+      process: $("#process").value, infill: +$("#infill").value, walls: $("#walls").value ? +$("#walls").value : null,
+      supports: $("#supports").value, brim: $("#brim").checked, bed: $("#bed").value,
+      copies: +$("#copies").value || 1, scale: +$("#scale").value || 100,
+    });
+    // Slicing runs as a job: poll until it is done
+    let state;
+    do {
+      await new Promise(r => setTimeout(r, 1000));
+      state = await api(`/api/slice/${job}`);
+    } while (state.status === "running");
+    if (state.status === "error") throw new Error(state.error);
+    result = state.result;
+    const p = result.plates[0] || {};
+    $("#slice-msg").innerHTML = `<div class="result"><span><b>${p.prediction_s ? fmtMin(Math.round(p.prediction_s / 60)) : "–"}</b> <span class="muted">print time</span></span>` +
+      `<span><b>${p.weight_g ? Math.round(p.weight_g * 10) / 10 + " g" : "–"}</b> <span class="muted">filament</span></span>` +
+      `<span class="muted">${esc(short(result.filament_profile))}</span></div>`;
+    $("#print-now").hidden = false;
+    refreshFiles();
+  } catch (e) { $("#slice-msg").innerHTML = `<span class="error">${esc(e.message)}</span>`; }
+  finally { clearInterval(tick); slicing = false; updateSliceButton(); checkFilamentWeight(); }
+};
+$("#print-now").onclick = () => {
+  if (!result) return;
+  openDialog({name: result.name, preferSlot: selSlot}, result.plates[0]);
+};
+
+/* ---------- sliced files ---------- */
+async function refreshFiles() {
+  const files = await api("/api/files");
+  $("#files").innerHTML = files.length ? "" : '<p class="muted">No sliced files yet.</p>';
+  for (const f of files) {
+    const div = document.createElement("div");
+    div.className = "file";
+    div.innerHTML = `<div class="file-head"><b>${esc(f.name)}</b>
+      <span><small class="muted">${(f.size/1048576).toFixed(1)} MB</small>
+      <button class="danger" data-del>Delete</button></span></div><div class="plates"></div>`;
+    div.querySelector("[data-del]").onclick = async () => {
+      if (!confirm(`Delete ${f.name}?`)) return;
+      await api(`/api/files/${encodeURIComponent(f.name)}`, {method: "DELETE"}); refreshFiles();
+    };
+    for (const p of f.plates) {
+      const b = document.createElement("button");
+      b.className = "plate"; b.type = "button";
+      const fil = p.filaments.map(x => `<span class="swatch" style="background:${esc(x.color)}"></span>${esc(x.type)}`).join(" ");
+      b.innerHTML = (p.thumbnail ? `<img alt="" loading="lazy" src="/api/files/${encodeURIComponent(f.name)}/plates/${p.index}/thumbnail">` : "")
+        + `<b>Plate ${p.index}</b><small>${p.prediction_s ? fmtMin(Math.round(p.prediction_s/60)) : ""}
+           ${p.weight_g ? "· " + Math.round(p.weight_g) + " g" : ""}</small><small>${fil}</small>`;
+      b.onclick = () => openDialog(f, p);
+      div.querySelector(".plates").append(b);
+    }
+    $("#files").append(div);
+  }
+}
+async function uploadSliced(file) {
+  const msg = $("#sliced-msg");
+  msg.innerHTML = `<p class="muted">Uploading: ${esc(file.name)}…</p>`;
+  const fd = new FormData(); fd.append("file", file);
+  try { await api("/api/files", {method: "POST", body: fd}); msg.innerHTML = ""; await refreshFiles(); showTab("files"); }
+  catch (e) { msg.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
+}
+$("#file-sliced").onchange = (e) => { e.target.files[0] && uploadSliced(e.target.files[0]); e.target.value = ""; };
+dropZone($("#drop-sliced"), uploadSliced);
+
+/* ---------- print dialog ---------- */
+function openDialog(f, p) {
+  selected = {file: f.name, plate: p.index, filaments: p.filaments};
+  $("#dlg-title").textContent = `${f.name} — plate ${p.index}`;
+  $("#dlg-info").textContent = p.prediction_s ? `Estimated ${fmtMin(Math.round(p.prediction_s/60))}` : "";
+  $("#dlg-err").textContent = "";
+  const trays = status.ams || [];
+  $("#use-ams").checked = trays.length > 0;
+  const opts = trays.map(t => `<option value="${t.slot}">AMS ${t.slot+1}${t.type ? " – " + esc(t.type) : ""}</option>`).join("")
+             + `<option value="-1">External spool</option>`;
+  $("#ams-map").innerHTML = (p.filaments.length ? p.filaments : [{id: 1, type: "", color: ""}]).map((x, i) =>
+    `<label class="check"><span class="swatch" style="background:${esc(x.color)}"></span>Filament ${x.id} ${esc(x.type)} →
+     <select data-fil="${i}">${opts}</select></label><div class="note" data-warn="${i}"></div>`).join("");
+  $("#ams-map").querySelectorAll("select").forEach((s, i) => {
+    const t = (f.preferSlot != null && i === 0 ? trays.find(t => t.slot === f.preferSlot) : null)
+           || trays.find(t => t.type && t.type === p.filaments[i]?.type) || trays[i];
+    s.value = t ? t.slot : -1;
+    s.onchange = warnLowFilament;
+  });
+  warnLowFilament();
+  $("#dlg").showModal();
+}
+function warnLowFilament() {
+  const useAms = $("#use-ams").checked;
+  $("#ams-map").querySelectorAll("select").forEach((s, i) => {
+    const need = selected.filaments[i]?.used_g, slot = useAms ? +s.value : -1;
+    const sp = (status.ams || []).find(t => t.slot === slot)?.spool;
+    $(`[data-warn="${i}"]`).textContent = sp && need && sp.remaining_g < need
+      ? `Note: ${slotName(slot)} has an estimated ${Math.round(sp.remaining_g)} g, this print needs ${Math.round(need)} g.` : "";
+  });
+}
+$("#use-ams").onchange = warnLowFilament;
+$("#print-form").onsubmit = async (e) => {
+  if (e.submitter?.value !== "go") return;
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const body = {file: selected.file, plate: selected.plate,
+    use_ams: fd.has("use_ams"), bed_leveling: fd.has("bed_leveling"), flow_cali: fd.has("flow_cali"),
+    vibration_cali: fd.has("vibration_cali"), timelapse: fd.has("timelapse"),
+    ams_mapping: [...$("#ams-map").querySelectorAll("select")].map(s => +s.value)};
+  $("#go").disabled = true; $("#dlg-err").textContent = "";
+  try { await postJson("/api/print", body); $("#dlg").close(); refreshStatus(); refreshJobs(); showTab("device"); }
+  catch (err) { $("#dlg-err").textContent = err.message; }
+  finally { $("#go").disabled = false; }
+};
+
+/* ---------- history ---------- */
+const usedText = (j) => `${Math.round(Object.values(j.used_g || {}).reduce((a, b) => a + b, 0))} g filament`;
+const JOB_RESULT = {
+  sent: () => "sent",
+  finished: (j) => `finished · ${usedText(j)}`,
+  stopped: (j) => `stopped (${j.percent}%) · ${usedText(j)}`,
+};
+async function refreshJobs() {
+  const jobs = await api("/api/jobs?limit=15");
+  $("#jobs").innerHTML = jobs.length ? jobs.map(j => `<tr><td>${new Date(j.time*1000).toLocaleString()}</td>
+    <td>${esc(j.file)} · plate ${j.plate}</td><td class="${j.result === "error" ? "error" : "muted"}">
+    ${j.result === "error" ? esc(j.error) : (JOB_RESULT[j.result] || (() => esc(j.result)))(j)}</td></tr>`).join("") : '<tr><td class="muted">Nothing printed yet.</td></tr>';
+}
+
+/* ---------- camera ---------- */
+let camOn = false, camTimer = null, camFallback = null;
+function camStop() { clearTimeout(camTimer); clearTimeout(camFallback); $("#cam").removeAttribute("src"); }
+function camSnapshots() {
+  const img = $("#cam");
+  const next = () => { if (camOn && !document.hidden) img.src = "/api/camera/snapshot?t=" + Date.now(); };
+  img.onload = () => { camTimer = setTimeout(next, 1000); };
+  img.onerror = () => { $("#cam-msg").textContent = "No image from the camera."; camTimer = setTimeout(next, 5000); };
+  next();
+}
+function camUpdate() {
+  const live = camOn && !document.hidden;
+  const img = $("#cam");
+  img.hidden = !camOn;
+  $("#cam-toggle").textContent = camOn ? "Hide camera" : "Show camera";
+  $("#cam-shot").hidden = !camOn;
+  camStop();
+  if (!live) return;
+  $("#cam-msg").textContent = "";
+  img.onerror = () => { $("#cam-msg").textContent = "Stream interrupted. Click hide, then show."; };
+  img.onload = () => clearTimeout(camFallback);
+  // If no frame arrives (a proxy may buffer the stream), fall back to refreshing snapshots
+  camFallback = setTimeout(() => { img.removeAttribute("src"); camSnapshots(); }, 6000);
+  img.src = "/api/camera/stream?t=" + Date.now();
+}
+function camOff() { if (camOn) { camOn = false; camUpdate(); } }
+$("#cam-toggle").onclick = () => { camOn = !camOn; camUpdate(); };
+document.addEventListener("visibilitychange", camUpdate);
+$("#cam-shot").onclick = () => {
+  const a = document.createElement("a");
+  a.href = "/api/camera/snapshot"; a.download = `printer-${Date.now()}.jpg`; a.click();
+};
+
+/* ---------- start ---------- */
+(async () => {
+  await refreshStatus();
+  await loadProfiles();
+  refreshModels(); refreshFiles(); refreshJobs();
+  const tab = location.hash.slice(1);
+  if (["prepare", "device", "files"].includes(tab)) showTab(tab);
+  setInterval(refreshStatus, 3000);
+  setInterval(refreshJobs, 30000);
+})();
+</script>
+</body>
+</html>
