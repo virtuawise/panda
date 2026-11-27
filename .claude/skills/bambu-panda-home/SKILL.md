@@ -1,9 +1,9 @@
 ---
 name: bambu-panda-home
-description: Work on Bambu Panda Home, the self-hosted web app that slices models with the Bambu Studio CLI and sends them to a Bambu Lab printer over the local MQTT/FTPS protocol. Use when adding features, fixing bugs, supporting another printer model, updating the Bambu Studio version, changing the web page or taking new screenshots.
+description: Work on Panda Home, the self-hosted web app that slices models with the Bambu Studio CLI and sends them to a Bambu Lab printer over the local MQTT/FTPS protocol. Use when adding features, fixing bugs, supporting another printer model, updating the Bambu Studio version, changing the web page or taking new screenshots.
 ---
 
-# Bambu Panda Home
+# Panda Home
 
 A small FastAPI app plus a slicer container. People run it with `docker compose up`. Keep that path simple: no
 Kubernetes, identity provider or cloud account may be required.

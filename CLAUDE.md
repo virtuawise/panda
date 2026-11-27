@@ -1,4 +1,4 @@
-# Bambu Panda Home: notes for AI coding assistants
+# Panda Home: notes for AI coding assistants
 
 Self-hosted web app to slice models (Bambu Studio CLI) and send them to a Bambu Lab printer. Read
 `.claude/skills/bambu-panda-home/SKILL.md` for the full guide; the short version:

@@ -1,11 +1,9 @@
 <p align="center">
-  <img src="app/static/logo.svg" alt="Bambu Panda Home logo" width="96">
+  <img src="docs/images/logo.png" alt="Panda Home" width="320">
 </p>
 
-<h1 align="center">Bambu Panda Home</h1>
-
 <p align="center">
-  Slice a model in your browser and send it to your Bambu Lab printer, from anywhere in your home.<br>
+  <b>Slice a model in your browser and send it to your Bambu Lab printer, from anywhere in your home.</b><br>
   A small self-hosted web app: one <code>docker compose up</code> and you are printing.
 </p>
 

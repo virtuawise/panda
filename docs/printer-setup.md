@@ -1,6 +1,6 @@
 # Setting up the printer
 
-Bambu Panda Home talks to the printer over your local network, using the same protocol Bambu Studio uses in LAN mode:
+Panda Home talks to the printer over your local network, using the same protocol Bambu Studio uses in LAN mode:
 MQTT over TLS (port 8883) for status and commands, and FTPS (port 990) to put the file on the SD card. The camera uses
 RTSPS (port 322).
 

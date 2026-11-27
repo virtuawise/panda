@@ -1,4 +1,4 @@
-# Bambu Panda Home: the web app plus the slicer.
+# Panda Home: the web app plus the slicer.
 #   cp .env.example .env     # fill in your printer details (or set MOCK_PRINTER=1 to try it without a printer)
 #   docker compose up -d --build
 # Then open http://localhost:8000

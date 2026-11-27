@@ -1,6 +1,6 @@
 # Third-party software
 
-Bambu Panda Home is not affiliated with, endorsed by or sponsored by Bambu Lab. "Bambu Lab", "Bambu Studio", "P2S" and
+Panda Home is not affiliated with, endorsed by or sponsored by Bambu Lab. "Bambu Lab", "Bambu Studio", "P2S" and
 "AMS" are trademarks of their respective owners.
 
 | Component | Licence | How it is used |

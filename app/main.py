@@ -137,7 +137,7 @@ if APP_PASSWORD:
         if request.url.path == "/healthz" or _credentials_ok(request.headers.get("authorization", "")):
             return await call_next(request)
         return JSONResponse({"detail": "Login required"}, status_code=401,
-                            headers={"WWW-Authenticate": 'Basic realm="Bambu Panda Home", charset="UTF-8"'})
+                            headers={"WWW-Authenticate": 'Basic realm="Panda Home", charset="UTF-8"'})
 
 
 def safe_name(raw: str) -> str:

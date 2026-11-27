@@ -1,9 +1,9 @@
 ---
 name: install-bambu-panda-home
-description: Guide a user through installing Bambu Panda Home on their own machine with Docker, step by step. Use when someone wants to install, set up, run, update or troubleshoot the installation of this project, or asks how to connect it to their Bambu Lab printer.
+description: Guide a user through installing Panda Home on their own machine with Docker, step by step. Use when someone wants to install, set up, run, update or troubleshoot the installation of this project, or asks how to connect it to their Bambu Lab printer.
 ---
 
-# Install Bambu Panda Home for a user
+# Install Panda Home for a user
 
 Goal: the user ends with the web page at http://localhost:8000 connected to their printer, and has sliced and started
 a first print. The full human guide is `docs/install.md`; follow it, but do the technical steps for the user.
