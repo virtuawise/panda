@@ -31,6 +31,28 @@ through a cloud.
 > local protocol and may work for status and printing, but the slicer part needs different profiles, see
 > [CONTRIBUTING.md](CONTRIBUTING.md). Pull requests welcome.
 
+## Why not just use Bambu Studio?
+
+Bambu Studio is an excellent desktop app, and Panda Home does not replace it for modelling work. It slices with the
+**same engine and the same P2S profiles** (it runs the official Bambu Studio CLI), so the result is the same. What is
+different is *where* and *how* you use it:
+
+| | Bambu Studio on your computer | Panda Home |
+|---|---|---|
+| **Where it runs** | Installed on one computer | In a browser, on any device in your home: phone, tablet, laptop, Linux or Chromebook, nothing to install |
+| **Who can use it** | The person at that computer | Everyone in the household on the same site, with a shared view of the printer, history and filament |
+| **Starting a print** | Computer with the project open, on your desk | From the couch or the next room: open the page, pick a file, slice, print. The server does the slicing, so a weak laptop or phone is enough |
+| **Filament** | Shows what the AMS reports | Also keeps an **estimate of the grams left on every spool**, including spools without a Bambu tag, deducts the real use after each print, and warns you *before* a print that needs more than is left |
+| **Always on** | Only while your computer is on and the app is open | A small server that stays on: status, history and camera are there whenever you look |
+| **Automation** | Manual | A documented [HTTP API](docs/api.md) for scripts, Home Assistant, shortcuts or a button on a shelf |
+| **Setup per person** | Install, update, sign in, set up the printer on every machine | Set it up once on the server |
+| **Cloud** | Works with Bambu's cloud or in LAN mode | Local only: no cloud account, nothing leaves your network |
+
+**What Panda Home does not do:** it is not a model editor. There is no painting, no cutting, no arranging of many
+objects or multi-colour assignment, and fewer slicer settings than the desktop app. For a quick print of an STL, 3MF or
+OBJ it is faster; for a complex project, prepare it in Bambu Studio and send the sliced `.gcode.3mf` to the **Files**
+tab. The two work well together.
+
 ## Screenshots
 
 | Preparing | Starting a print |
@@ -71,6 +93,64 @@ survive updates.
 
 Bambu Studio is only released for x86-64 Linux. The compose file asks for `linux/amd64`, and Docker runs the slicer
 through emulation. It works, but slicing is slower than on an x86-64 machine. The web app itself runs natively.
+
+## Example `.env` files
+
+Copy `.env.example` to `.env` and adjust it. These are complete examples for the most common situations; the values
+are made up, use your own.
+
+**1. Your printer, on a home network you trust** (the minimum):
+
+```ini
+PRINTER_HOST=192.168.1.50
+PRINTER_SERIAL=01P00A000000000
+PRINTER_ACCESS_CODE=12345678
+```
+
+**2. Your printer, with a login** (recommended as soon as anyone else is on the network):
+
+```ini
+PRINTER_HOST=192.168.1.50
+PRINTER_SERIAL=01P00A000000000
+PRINTER_ACCESS_CODE=12345678
+
+APP_USER=family
+APP_PASSWORD=a-long-passphrase-that-only-you-know
+```
+
+**3. Try it without a printer** (a fake printer with a fake AMS; nothing is sent anywhere):
+
+```ini
+MOCK_PRINTER=1
+```
+
+**4. Printer that cannot find the uploaded file** (status works, printing does nothing): switch the URL form.
+
+```ini
+PRINTER_HOST=192.168.1.50
+PRINTER_SERIAL=01P00A000000000
+PRINTER_ACCESS_CODE=12345678
+PRINT_URL_TEMPLATE=file:///sdcard/{name}
+```
+
+**5. Behind a reverse proxy that already does the login** (Caddy, Traefik, an identity provider, a VPN): leave
+`APP_PASSWORD` empty so you are not asked twice, and change the port if 8000 is taken.
+
+```ini
+PRINTER_HOST=192.168.1.50
+PRINTER_SERIAL=01P00A000000000
+PRINTER_ACCESS_CODE=12345678
+APP_PORT=8080
+```
+
+**6. Big models:** allow larger uploads (the default is 200 MB).
+
+```ini
+MAX_UPLOAD_MB=500
+```
+
+After changing `.env`, apply it with `docker compose up -d`. Check the result with
+`docker compose logs --tail 20 app` and the badge in the top right of the page (*connected* / *demo*).
 
 ## Configuration
 

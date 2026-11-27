@@ -25,6 +25,8 @@ services:
     # Bambu Studio is only released for x86-64 Linux. On Apple Silicon / ARM machines Docker runs it through emulation
     # (works, but slicing is slower).
     platform: linux/amd64
+    environment:
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-200}
     deploy:
       resources:
         limits:
